@@ -1,0 +1,59 @@
+name: Render Remotion Video
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Organize files into Remotion structure
+        run: |
+          mkdir -p src/components src/scenes src/data src/lib public/sfx scripts
+
+          # Move src root files
+          mv index.ts Video.tsx Root.tsx sfx.ts src/ 2>/dev/null || true
+
+          # Move components
+          mv UI.tsx Backgrounds.tsx Character.tsx Icons.tsx src/components/ 2>/dev/null || true
+
+          # Move scenes
+          mv Scene1.tsx Scene2.tsx Scene3.tsx Scene4.tsx Scene5.tsx Scene6.tsx Scene7.tsx common.tsx src/scenes/ 2>/dev/null || true
+
+          # Move data
+          mv timeline.ts captions.json src/data/ 2>/dev/null || true
+
+          # Move lib
+          mv theme.ts anim.ts src/lib/ 2>/dev/null || true
+
+          # Move public & audio files
+          mv voice.mp3 public/ 2>/dev/null || true
+          mv *.wav public/sfx/ 2>/dev/null || true
+
+          # Move scripts
+          mv script.txt build_assets.py anchors.txt scripts/ 2>/dev/null || true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Render Video
+        run: |
+          # Find the composition ID automatically from Root.tsx or render default
+          COMP_ID=$(grep -oP 'id="\K[^"]+' src/Root.tsx | head -n 1)
+          echo "Rendering Composition: $COMP_ID"
+          npx remotion render src/index.ts "$COMP_ID" out/video.mp4
+
+      - name: Upload Rendered Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video
+          path: out/video.mp4
+          
